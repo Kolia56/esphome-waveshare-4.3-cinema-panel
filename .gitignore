@@ -1,0 +1,12 @@
+# Gitignore settings for ESPHome
+/.esphome/
+/secrets.yaml
+/archives/
+/Documentation/
+/Boitier/
+/LVGL-design/backup/
+/LVGL-design/Export/
+/LVGL-design/cache/
+/LVGL-design/SquareLine_Project.slp
+/LVGL-design/project.info
+squareline_convert_old.bat

@@ -1,0 +1,449 @@
+esphome:
+
+  name: panneau-cinema
+  friendly_name: Panneau affichage salle cinéma
+  on_boot:
+    priority: 600
+    then:
+      - delay: 500ms
+      - output.turn_on: lcd_reset_output
+      - delay: 10ms
+      - output.turn_off: lcd_reset_output
+      - delay: 120ms
+      - output.turn_on: lcd_reset_output
+      - delay: 20ms
+      - output.turn_on: backlight_output
+      - lvgl.page.show: Screen2
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      # bssid: !secret wifi_bssid  # AP vu dans le log, pour figer la connexion dessus
+      # channel: !secret wifi_channel
+  manual_ip:
+    static_ip: !secret wifi_static_ip
+    gateway: !secret wifi_gateway
+    subnet: !secret wifi_subnet
+  power_save_mode: none
+  fast_connect: true
+  reboot_timeout: 60s
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+logger:
+
+i2c:
+  sda: GPIO8
+  scl: GPIO9
+
+ch422g:
+  - id: ch422g_hub
+
+output:
+  - platform: gpio
+    pin:
+      ch422g: ch422g_hub
+      number: 2
+    id: backlight_output
+  - platform: gpio
+    pin:
+      ch422g: ch422g_hub
+      number: 3
+    id: lcd_reset_output
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: Europe/Paris
+    # on_time_sync:
+    #   then:
+    #     - logger.log: "Heure synchronisée"
+mqtt:
+  broker: !secret mqtt_broker
+  discovery: false
+  keepalive: 60s
+  
+interval:
+  - interval: 60s
+    then:
+      - lvgl.label.update:
+          id: LblDate
+          text: !lambda |-
+            auto now = id(ha_time).now();
+            if (!now.is_valid()) return std::string("--");
+            const char* jours[] = {"dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"};
+            const char* mois[] = {"janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"};
+            char buf[64];
+            snprintf(buf, sizeof(buf), "%s %d %s", jours[now.day_of_week - 1], now.day_of_month, mois[now.month - 1]);
+            return std::string(buf);
+      - lvgl.label.update:
+          id: LblHeure
+          text: !lambda |-
+            auto now = id(ha_time).now();
+            if (!now.is_valid()) return std::string("--:--");
+            char buf[8];
+            snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
+            return std::string(buf);
+      - lvgl.label.update:
+          id: LblTemp
+          text: !lambda |-
+            auto val = id(temp_cinema).state;
+            if (isnan(val)) return std::string("-- °C");
+            char buf[16];
+            snprintf(buf, sizeof(buf), "%.1f °C", val);
+            for (int i = 0; buf[i]; i++) if (buf[i] == '.') buf[i] = ',';
+            return std::string(buf);
+          text_color: !lambda |-
+            auto val = id(temp_cinema).state;
+            if (val < 12.0) return lv_color_hex(0x4488FF);
+            if (val > 24.0) return lv_color_hex(0xFF4422);
+            return lv_color_hex(0x44BB44);
+      - lvgl.label.update:
+                id: LblValHR2
+                text: !lambda |-
+                  auto val = id(hum_cinema).state;
+                  if (isnan(val)) return std::string("--%");
+                  char buf[16];
+                  snprintf(buf, sizeof(buf), "%.0f%%", val);
+                  return std::string(buf);
+
+  - interval: 1s
+    then:
+      # - logger.log:
+      #     format: "PIR raw: %d"
+      #     args: ["id(pir_sensor).state"]    
+      - globals.set:
+          id: total_seconds
+          value: !lambda return id(total_seconds) + 1;
+      - if:
+          condition:
+            lambda: return (id(total_seconds) - id(last_touch_seconds)) >= 60;
+          then:
+            - lvgl.page.show: Screen2
+      - if:
+          condition:
+            lambda: return id(screen_on) && (id(total_seconds) - id(last_touch_seconds)) >= 80; # 300?
+          then:
+            - output.turn_off: backlight_output
+            - globals.set:
+                id: screen_on
+                value: 'false'            
+
+globals:
+  - id: last_touch_seconds
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: total_seconds
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: screen_on
+    type: bool
+    restore_value: no
+    initial_value: 'true'
+
+text_sensor:
+  - platform: homeassistant
+    id: ts_grand_lustre
+    entity_id: switch.grand_lustre
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "on";
+            then:
+              - lvgl.label.update:
+                  id: LblIconLight1
+                  text_color: 0xFFD700
+            else:
+              - lvgl.label.update:
+                  id: LblIconLight1
+                  text_color: 0x444466
+
+  - platform: homeassistant
+    id: ts_lustre_cinema
+    entity_id: light.suspensions_cinema
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "on";
+            then:
+              - lvgl.label.update:
+                  id: LblIconLight2
+                  text_color: 0xFFD700
+            else:
+              - lvgl.label.update:
+                  id: LblIconLight2
+                  text_color: 0x444466
+
+  - platform: homeassistant
+    id: ts_couloir
+    entity_id: switch.couloir_cinema
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "on";
+            then:
+              - lvgl.label.update:
+                  id: LblIconLight3
+                  text_color: 0xFFD700
+            else:
+              - lvgl.label.update:
+                  id: LblIconLight3
+                  text_color: 0x444466
+
+  - platform: homeassistant
+    id: ts_exterieur
+    entity_id: group.exterieur
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "on";
+            then:
+              - lvgl.label.update:
+                  id: LblIconLight4
+                  text_color: 0xFFD700
+            else:
+              - lvgl.label.update:
+                  id: LblIconLight4
+                  text_color: 0x444466
+
+  - platform: homeassistant
+    id: ts_niches
+    entity_id: switch.niches
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: return x == "on";
+            then:
+              - lvgl.label.update:
+                  id: LblIconLight5
+                  text_color: 0xFFD700
+            else:
+              - lvgl.label.update:
+                  id: LblIconLight5
+                  text_color: 0x444466
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      ch422g: ch422g_hub
+      number: 5  # DI1
+      mode: INPUT
+      inverted: true
+    id: pir_sensor
+    setup_priority: -100
+    name: "Présence panneau"
+    filters:
+      - delayed_on_off: 500ms
+    # internal: true
+    on_press:
+      then:
+        # - logger.log: "PIR ON"
+        - if:
+            condition:
+              lambda: return id(total_seconds) > 60 && !id(screen_on);
+            then:
+              # - logger.log:
+              #     format: "PIR state: %d"
+              #     args: ["id(pir_sensor).state"]
+              - output.turn_on: backlight_output
+              - globals.set:
+                  id: screen_on
+                  value: 'true'
+              - globals.set:
+                  id: last_touch_seconds
+                  value: !lambda return id(total_seconds);
+              - lvgl.page.show: Screen2
+
+    # on_release:
+    #   then:
+    #     - logger.log: "PIR OFF"
+
+sensor:
+  - platform: sht3xd
+    address: 0x44
+    temperature:
+      name: "Température cinéma"
+      id: temp_cinema
+      state_topic: cinema/temperature_ambiante
+      on_value:
+        then:
+          - lvgl.label.update:
+              id: LblValTemp2
+              text: !lambda |-
+                char buf[16];
+                snprintf(buf, sizeof(buf), "%.1f °C", x);
+                for (int i = 0; buf[i]; i++) if (buf[i] == '.') buf[i] = ',';
+                return buf;
+          - mqtt.publish:
+              topic: panneau_cinema/temperature
+              payload: !lambda 'return to_string(int(round(x * 10)));'
+              retain: true
+    humidity:
+      name: "Humidité cinéma"
+      id: hum_cinema
+      on_value:
+        then:
+          - lvgl.label.update:
+              id: LblValHR2
+              text: !lambda |-
+                char buf[16];
+                snprintf(buf, sizeof(buf), "%.0f%%", x);
+                return buf;
+
+  - platform: homeassistant
+    id: temp_exterieure
+    entity_id: sensor.415_1
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: LblValTemp1
+            text: !lambda |-
+              char buf[16];
+              snprintf(buf, sizeof(buf), "%.1f °C", x);
+              for (int i = 0; buf[i]; i++) if (buf[i] == '.') buf[i] = ',';
+              return buf;
+
+  - platform: homeassistant
+    id: temp_salon
+    entity_id: climate.salle_a_manger
+    attribute: current_temperature
+    on_value:
+      then:
+        - lvgl.label.update:
+            id: LblValTemp3
+            text: !lambda |-
+              char buf[16];
+              snprintf(buf, sizeof(buf), "%.1f °C", x);
+              for (int i = 0; buf[i]; i++) if (buf[i] == '.') buf[i] = ',';
+              return buf;
+
+font:
+  - file: "gfonts://Roboto"
+    id: font_12
+    size: 12
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_14
+    size: 14
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_16
+    size: 16
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_18
+    size: 18
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_20
+    size: 20
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_24
+    size: 24
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_32
+    size: 32
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+  - file: "gfonts://Roboto"
+    id: font_120
+    size: 120
+    glyphs: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?:;-_°%/éèêëàâùûüîïôœæçÉÈÊËÀÂÙÛÜÎÏÔŒÆÇ"
+
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
+    id: font_icons
+    size: 40
+    glyphs:
+      - "\U000F050F"  # thermometer
+      - "\U000F0336"  # lightbulb-outline éteint
+      - "\U000F0335"  # lightbulb allumé
+      - "\U000F0425"  # power
+      - "\U000F1054"  # outdoor-lamp
+      - "\U000F1793"  # chandelier
+
+  - file: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
+    id: font_icons_light
+    size: 80
+    glyphs:
+      - "\U000F0336"  # lightbulb-outline éteint
+      - "\U000F0335"  # lightbulb allumé
+      - "\U000F0425"  # power
+      - "\U000F1054"  # outdoor-lamp
+      - "\U000F1793"  # chandelier
+      - "\U000F18DD"  # ceiling-light-multiple
+      - "\U000F091D"  # wall-sconce-flat
+      - "\U000F0769"  # ceiling-light      
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-S3-TOUCH-LCD-4.3
+    id: main_display
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: touch
+    setup_priority: 600
+    reset_pin:
+      ch422g: ch422g_hub
+      number: 1
+    interrupt_pin:
+      ch422g: ch422g_hub
+      number: 0
+    display: main_display
+    on_touch:
+      then:
+        - globals.set:
+            id: last_touch_seconds
+            value: !lambda return id(total_seconds);
+        - if:
+            condition:
+              lambda: return !id(screen_on);
+            then:
+              - output.turn_on: backlight_output
+              - globals.set:
+                  id: screen_on
+                  value: 'true'
+              - lvgl.page.show: Screen1                  
+
+    # on_touch:
+    #   then:
+    #     - logger.log:
+    #         format: "Touch x=%d y=%d"
+    #         args: [touch.x, touch.y]    
+
+lvgl:
+  displays:
+    - main_display
+  touchscreens:
+    - touchscreen_id: touch
+      long_press_time: 200ms
+  bg_color: 0x1a1a2e
+  <<: !include panneau-cinema-lvgl.yaml
