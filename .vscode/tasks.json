@@ -1,0 +1,86 @@
+{
+    // Requires the `esphome` CLI on PATH (pip install esphome, or pipx install esphome).
+    // The USB tasks assume the board is on COM6 - change it to your port.
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "ESPHome: run (OTA)",
+            "type": "shell",
+            "command": "esphome run ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": { "kind": "build", "isDefault": true },
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: run (USB)",
+            "type": "shell",
+            "command": "esphome run --device COM6 ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: upload USB",
+            "type": "shell",
+            "command": "esphome upload --device COM6 ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: upload OTA",
+            "type": "shell",
+            "command": "esphome upload ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: logs",
+            "type": "shell",
+            "command": "esphome logs ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: compile",
+            "type": "shell",
+            "command": "esphome compile ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: config",
+            "type": "shell",
+            "command": "esphome config ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: clean",
+            "type": "shell",
+            "command": "esphome clean ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "ESPHome: wizard",
+            "type": "shell",
+            "command": "esphome wizard ${fileBasename}",
+            "options": { "cwd": "${fileDirname}" },
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        },
+        {
+            "label": "SquareLine to flash",
+            "type": "shell",
+            "command": "${fileDirname}\\squareline_convert.bat",
+            "group": "build",
+            "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+        }
+    ]
+}

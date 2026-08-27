@@ -30,7 +30,7 @@ wifi:
   networks:
     - ssid: !secret wifi_ssid
       password: !secret wifi_password
-      # bssid: !secret wifi_bssid  # AP vu dans le log, pour figer la connexion dessus
+      # bssid: !secret wifi_bssid  # AP seen in the logs, to pin the connection to it
       # channel: !secret wifi_channel
   manual_ip:
     static_ip: !secret wifi_static_ip
@@ -75,7 +75,7 @@ time:
     timezone: Europe/Paris
     # on_time_sync:
     #   then:
-    #     - logger.log: "Heure synchronisée"
+    #     - logger.log: "Time synced"
 mqtt:
   broker: !secret mqtt_broker
   discovery: false
@@ -381,8 +381,8 @@ font:
     size: 40
     glyphs:
       - "\U000F050F"  # thermometer
-      - "\U000F0336"  # lightbulb-outline éteint
-      - "\U000F0335"  # lightbulb allumé
+      - "\U000F0336"  # lightbulb-outline (off)
+      - "\U000F0335"  # lightbulb (on)
       - "\U000F0425"  # power
       - "\U000F1054"  # outdoor-lamp
       - "\U000F1793"  # chandelier
@@ -391,8 +391,8 @@ font:
     id: font_icons_light
     size: 80
     glyphs:
-      - "\U000F0336"  # lightbulb-outline éteint
-      - "\U000F0335"  # lightbulb allumé
+      - "\U000F0336"  # lightbulb-outline (off)
+      - "\U000F0335"  # lightbulb (on)
       - "\U000F0425"  # power
       - "\U000F1054"  # outdoor-lamp
       - "\U000F1793"  # chandelier
