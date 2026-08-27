@@ -14,7 +14,7 @@ compiled to ESPHome YAML through a small build pipeline (see
 
 |            | |
 |------------|--|
-| **Board**  | Waveshare ESP32-S3-Touch-LCD-4.3 (800 × 480 RGB, capacitive touch) |
+| **Board**  | [Waveshare ESP32-S3-Touch-LCD-4.3](https://www.waveshare.com/esp32-s3-touch-lcd-4.3b.htm?sku=28141) — 800 × 480 RGB, capacitive touch |
 | **Enclosure** | 3D-printable wall mount — [MakerWorld](https://makerworld.com/fr/models/3225995-waveshare-esp32-s3-4-3-wall-enclosure) |
 | **License** | [MIT](LICENSE) |
 
@@ -133,7 +133,7 @@ that also rebuilds the date/time strings.
 
 | Part | Detail |
 |------|--------|
-| Board | Waveshare ESP32-S3-Touch-LCD-4.3 |
+| Board | [Waveshare ESP32-S3-Touch-LCD-4.3](https://www.waveshare.com/esp32-s3-touch-lcd-4.3b.htm?sku=28141) |
 | MCU config | `esp32-s3-devkitc-1`, variant `esp32s3`, 16 MB flash, ESP-IDF framework |
 | PSRAM | octal, 80 MHz |
 | Display | 800 × 480 RGB, ESPHome `mipi_rgb` platform, model `ESP32-S3-TOUCH-LCD-4.3` |
