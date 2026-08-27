@@ -46,11 +46,9 @@ compiled to ESPHome YAML through a small build pipeline (see
 
 ## Screenshots
 
-> Screenshots to be added under `docs/`.
-
 | Screen 1 — temperatures & lights | Screen 2 — clock / screensaver |
 |---|---|
-| ![Screen 1](docs/screen1.png) | ![Screen 2](docs/screen2.png) |
+| ![Screen 1](docs/screen1.jpg) | ![Screen 2](docs/screen2.jpg) |
 
 ---
 
